@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Weather</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f2f2f2;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        input {
+            width: 70%;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 28%;
+            padding: 10px;
+            background-color: #2878c7;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        #loading {
+            display: none;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        #error {
+            color: red;
+            text-align: center;
+        }
+
+        .weather {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Weather Search</h1>
+
+    <input type="text" id="cityInput" placeholder="Enter city name">
+    <button id="searchBtn">Search</button>
+
+    <p id="loading">Loading...</p>
+    <p id="error"></p>
+
+    <div id="results"></div>
+
+</div>
+
+<script>
+
+    document.getElementById("searchBtn").addEventListener("click", function() {
+
+        let city = document.getElementById("cityInput").value.trim();
+        let loading = document.getElementById("loading");
+        let error = document.getElementById("error");
+        let results = document.getElementById("results");
+
+        error.textContent = "";
+        results.innerHTML = "";
+
+        if (city === "") {
+            error.textContent = "Please enter a city name";
+            return;
+        }
+
+        if (!/^[A-Za-z\s-]+$/.test(city)) {
+            error.textContent = "Please use English letters only";
+            return;
+        }
+
+        loading.style.display = "block";
+        let place;
+
+        fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=" + encodeURIComponent(city))
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error("Request failed");
+                }
+                return response.json();
+            })
+            .then(function(data) {
+                if (!data.results) {
+                    throw new Error("City not found");
+                }
+                place = data.results[0];
+                return fetch("https://api.open-meteo.com/v1/forecast?current_weather=true&latitude=" + place.latitude + "&longitude=" + place.longitude);
+            })
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error("Request failed");
+                }
+                return response.json();
+            })
+            .then(function(data) {
+                let weather = data.current_weather;
+                let div = document.createElement("div");
+                div.className = "weather";
+                div.innerHTML =
+                    "<h2>" + place.name + ", " + place.country + "</h2>" +
+                    "<p>Temperature: " + weather.temperature + " °C</p>" +
+                    "<p>Wind Speed: " + weather.windspeed + " km/h</p>" +
+                    "<p>Time: " + weather.time + "</p>";
+                results.appendChild(div);
+            })
+            .catch(function(err) {
+                error.textContent = "Error: " + err.message;
+            })
+            .finally(function() {
+                loading.style.display = "none";
+            });
+
+    });
+
+</script>
+</body>
+</html>
