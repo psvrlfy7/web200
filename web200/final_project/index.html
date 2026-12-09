@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+<!--
+    Pizza Ordering Application
+    This program lets a customer build an order with one or more pizzas,
+    choose a size and toppings for each pizza, see the order details and
+    total price with 10% sales tax, and submit the order as JSON using AJAX.
+-->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -213,6 +219,46 @@
     <div id="orderMessage"></div>
 
 </div>
+
+<script>
+
+    const SIZE_PRICES = {
+        Small: 10,
+        Medium: 13,
+        Large: 16
+    };
+
+    const TOPPING_PRICES = {
+        Small: 0.75,
+        Medium: 1.00,
+        Large: 1.50
+    };
+
+    class Customer {
+        constructor(name, address, phone, email) {
+            this.name = name;
+            this.address = address;
+            this.phone = phone;
+            this.email = email;
+        }
+    }
+
+    class Pizza {
+        constructor(size, toppings) {
+            this.size = size;
+            this.toppings = toppings;
+        }
+    }
+
+    class Order {
+        constructor(customer, pizzas, comments) {
+            this.customer = customer;
+            this.pizzas = pizzas;
+            this.comments = comments;
+        }
+    }
+
+</script>
 
 </body>
 </html>
