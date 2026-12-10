@@ -258,6 +258,106 @@
         }
     }
 
+    const TAX_RATE = 0.10;
+    let pizzaIndex = 1;
+
+    function addPizza() {
+        let container = document.getElementById("pizzasContainer");
+        let newPizza = container.querySelector(".pizza-item").cloneNode(true);
+
+        newPizza.querySelector("h2").textContent = "Pizza " + (container.children.length + 1);
+
+        newPizza.querySelectorAll("input[type='radio']").forEach(function(input) {
+            input.name = "size-" + pizzaIndex;
+            input.checked = false;
+        });
+
+        newPizza.querySelectorAll("input[type='checkbox']").forEach(function(input) {
+            input.name = "toppings-" + pizzaIndex;
+            input.checked = false;
+        });
+
+        pizzaIndex++;
+        container.appendChild(newPizza);
+        updateOrderDetails();
+    }
+
+    function getPizzas() {
+        let pizzas = [];
+
+        document.querySelectorAll(".pizza-item").forEach(function(item) {
+            let sizeInput = item.querySelector("input[type='radio']:checked");
+            let size = sizeInput ? sizeInput.value : "";
+            let toppings = [];
+
+            item.querySelectorAll("input[type='checkbox']:checked").forEach(function(input) {
+                toppings.push(input.value);
+            });
+
+            pizzas.push(new Pizza(size, toppings));
+        });
+
+        return pizzas;
+    }
+
+    function getPizzaPrice(pizza) {
+        if (pizza.size === "") {
+            return 0;
+        }
+        return SIZE_PRICES[pizza.size] + pizza.toppings.length * TOPPING_PRICES[pizza.size];
+    }
+
+    function getSubtotal(pizzas) {
+        let subtotal = 0;
+        pizzas.forEach(function(pizza) {
+            subtotal += getPizzaPrice(pizza);
+        });
+        return subtotal;
+    }
+
+    function getTax(subtotal) {
+        return subtotal * TAX_RATE;
+    }
+
+    function getTotal(subtotal) {
+        return subtotal + getTax(subtotal);
+    }
+
+    function formatPrice(amount) {
+        return "$" + amount.toFixed(2);
+    }
+
+    function updateOrderDetails() {
+        let pizzas = getPizzas();
+        let list = document.getElementById("selectedPizzas");
+        let subtotal = getSubtotal(pizzas);
+
+        list.innerHTML = "";
+
+        pizzas.forEach(function(pizza, index) {
+            let line = document.createElement("p");
+
+            if (pizza.size === "") {
+                line.textContent = "Pizza " + (index + 1) + ": choose a size";
+            } else {
+                let toppingsText = pizza.toppings.length > 0 ? pizza.toppings.join(", ") : "no toppings";
+                line.textContent = "Pizza " + (index + 1) + ": " + pizza.size + " - " + toppingsText + " - " + formatPrice(getPizzaPrice(pizza));
+            }
+
+            list.appendChild(line);
+        });
+
+        document.getElementById("pizzaCount").textContent = pizzas.length;
+        document.getElementById("subtotal").textContent = formatPrice(subtotal);
+        document.getElementById("salesTax").textContent = formatPrice(getTax(subtotal));
+        document.getElementById("totalPrice").textContent = formatPrice(getTotal(subtotal));
+    }
+
+    document.getElementById("addPizzaButton").addEventListener("click", addPizza);
+    document.getElementById("pizzasContainer").addEventListener("change", updateOrderDetails);
+
+    updateOrderDetails();
+
 </script>
 
 </body>
