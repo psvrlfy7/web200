@@ -75,6 +75,18 @@
             background-color: #922b21;
         }
 
+        #orderMessage {
+            margin-top: 20px;
+        }
+
+        .error {
+            color: red;
+        }
+
+        .success {
+            color: green;
+        }
+
         .order-details {
             background-color: #f9e6e3;
             padding: 15px;
@@ -90,7 +102,7 @@
     <h1>Pizza Ordering Page</h1>
     <p>Choose your pizza and place your order!</p>
 
-    <form id="orderForm">
+    <form id="orderForm" novalidate>
 
         <div class="section">
             <h2>1. Choose Your Pizzas</h2>
@@ -212,7 +224,7 @@
             <p>Total Price: <span id="totalPrice">$0.00</span></p>
         </div>
 
-        <button type="submit">Place Order</button>
+        <button type="submit" id="submitButton">Place Order</button>
 
     </form>
 
@@ -353,6 +365,124 @@
         document.getElementById("totalPrice").textContent = formatPrice(getTotal(subtotal));
     }
 
+    function getCustomer() {
+        return new Customer(
+            document.getElementById("customerName").value.trim(),
+            document.getElementById("address").value.trim(),
+            document.getElementById("phone").value.trim(),
+            document.getElementById("email").value.trim()
+        );
+    }
+
+    function buildOrder() {
+        let comments = document.getElementById("notes").value.trim();
+        return new Order(getCustomer(), getPizzas(), comments);
+    }
+
+    function validateCustomer(customer) {
+        let errors = [];
+
+        if (customer.name === "") {
+            errors.push("Name is required");
+        }
+
+        if (customer.address === "") {
+            errors.push("Address is required");
+        }
+
+        if (customer.phone === "") {
+            errors.push("Phone number is required");
+        } else if (!/^[0-9+\-() ]{7,20}$/.test(customer.phone)) {
+            errors.push("Phone number is not valid");
+        }
+
+        if (customer.email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) {
+            errors.push("Email is not valid");
+        }
+
+        return errors;
+    }
+
+    function validatePizzas(pizzas) {
+        let errors = [];
+
+        pizzas.forEach(function(pizza, index) {
+            if (pizza.size === "") {
+                errors.push("Choose a size for Pizza " + (index + 1));
+            }
+        });
+
+        return errors;
+    }
+
+    function validateOrder(order) {
+        return validateCustomer(order.customer).concat(validatePizzas(order.pizzas));
+    }
+
+    function showMessage(text, type) {
+        let message = document.getElementById("orderMessage");
+        message.className = type;
+        message.textContent = text;
+    }
+
+    function showErrors(errors) {
+        let message = document.getElementById("orderMessage");
+        message.className = "error";
+        message.innerHTML = "";
+
+        errors.forEach(function(error) {
+            let line = document.createElement("p");
+            line.textContent = error;
+            message.appendChild(line);
+        });
+    }
+
+    function submitOrder(order) {
+        let button = document.getElementById("submitButton");
+        let total = getTotal(getSubtotal(order.pizzas));
+
+        button.disabled = true;
+        showMessage("Submitting your order...", "");
+
+        fetch("https://jsonplaceholder.typicode.com/posts", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(order)
+        })
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error("Server error " + response.status);
+                }
+                return response.json();
+            })
+            .then(function(data) {
+                showMessage("Thank you, " + order.customer.name + "! Your order #" + data.id + " was placed. Total: " + formatPrice(total), "success");
+            })
+            .catch(function(error) {
+                showMessage("Could not submit your order: " + error.message, "error");
+            })
+            .finally(function() {
+                button.disabled = false;
+            });
+    }
+
+    function handleSubmit(event) {
+        event.preventDefault();
+
+        let order = buildOrder();
+        let errors = validateOrder(order);
+
+        if (errors.length > 0) {
+            showErrors(errors);
+            return;
+        }
+
+        submitOrder(order);
+    }
+
+    document.getElementById("orderForm").addEventListener("submit", handleSubmit);
     document.getElementById("addPizzaButton").addEventListener("click", addPizza);
     document.getElementById("pizzasContainer").addEventListener("change", updateOrderDetails);
 
